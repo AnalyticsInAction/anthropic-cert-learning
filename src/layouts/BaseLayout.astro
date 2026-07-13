@@ -1,0 +1,61 @@
+---
+import '../styles/global.css';
+import { withBase } from '../lib/content';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = 'Atomic lessons and scenario practice for the Claude Certified Architect - Foundations exam.' } = Astro.props;
+const pageTitle = title === 'CCAR-F Learning Lab' ? title : `${title} · CCAR-F Learning Lab`;
+const deploySha = import.meta.env.PUBLIC_DEPLOY_SHA ?? 'local';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#17251f" />
+    <meta name="description" content={description} />
+    <link rel="manifest" href={withBase('manifest.webmanifest')} />
+    <link rel="icon" href={withBase('icons/icon.svg')} type="image/svg+xml" />
+    <title>{pageTitle}</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+      <a class="brand" href={withBase()} aria-label="CCAR-F Learning Lab home">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span><strong>Architect Foundations</strong><small>Learning Lab</small></span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href={withBase()}>Learn</a>
+        <a href={withBase('assessment/baseline/')}>Assess</a>
+        <a href={withBase('progress/')}>Progress</a>
+      </nav>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div>
+        <strong>Independent educational proof of concept</strong>
+        <p>Not affiliated with or endorsed by Anthropic. Never add recalled or confidential exam content.</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://anthropic-partners.skilljar.com/claude-certified-architect-foundations-certification#ccarf-prep">Official exam preparation</a>
+        <a href="https://github.com/AnalyticsInAction/anthropic-cert-learning">GitHub source</a>
+        <small title={deploySha}>Build {deploySha === 'local' ? 'local' : deploySha.slice(0, 7)}</small>
+      </div>
+    </footer>
+    <script is:inline>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/anthropic-cert-learning/sw.js', { scope: '/anthropic-cert-learning/' });
+        });
+      }
+    </script>
+  </body>
+</html>

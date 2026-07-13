@@ -1,0 +1,225 @@
+[
+  {
+    "id": "baseline",
+    "title": "Baseline assessment",
+    "description": "Eight original questions to identify your starting point before the four learning sessions.",
+    "questions": [
+      {
+        "id": "baseline-01",
+        "atomIds": ["loop-stop-reason", "loop-tool-results"],
+        "stem": "Claude returns stop_reason tool_use with a request to call lookup_order. What should the application do next?",
+        "options": [
+          "Present any accompanying assistant text as the final answer",
+          "Execute lookup_order, append the assistant tool_use and matching user tool_result, then call Claude again",
+          "Restart the conversation with the tool output as a new user request",
+          "Stop after a fixed number of loop iterations"
+        ],
+        "answerIndex": 1,
+        "rationale": "The structured tool-use contract controls the loop. The call and its matching result must remain in conversation history before Claude chooses the next action."
+      },
+      {
+        "id": "baseline-02",
+        "atomIds": ["deterministic-prerequisites", "enforcement-hooks"],
+        "stem": "A refund must never exceed $500 without human approval. Which control is strongest?",
+        "options": [
+          "A bold system-prompt sentence",
+          "Several examples of compliant refunds",
+          "A PreToolUse hook or programmatic gate that blocks the call",
+          "A PostToolUse hook that checks the amount afterward"
+        ],
+        "answerIndex": 2,
+        "rationale": "The invariant must be enforced before the side effect. Prompt guidance is probabilistic, and a post-use check is too late."
+      },
+      {
+        "id": "baseline-03",
+        "atomIds": ["descriptive-tool-contracts", "boundary-driven-selection"],
+        "stem": "get_customer and lookup_order are frequently confused. What is the best first intervention?",
+        "options": [
+          "Give both tools shorter names",
+          "Add detailed descriptions with explicit use-versus-not-use boundaries and test ambiguous requests",
+          "Force lookup_order on every support request",
+          "Combine every support capability into one unrestricted tool"
+        ],
+        "answerIndex": 1,
+        "rationale": "Descriptions are the primary routing contract. Boundary-focused evaluation reveals whether the distinction is working."
+      },
+      {
+        "id": "baseline-04",
+        "atomIds": ["least-privilege-toolsets", "structured-success-results"],
+        "stem": "A synthesis agent only needs simple fact verification. Which design best preserves specialization?",
+        "options": [
+          "Give it every research tool",
+          "Give it no tools and accept repeated coordinator round trips",
+          "Give it a narrow verify_fact tool and delegate deep research",
+          "Duplicate the full research agent inside the synthesis prompt"
+        ],
+        "answerIndex": 2,
+        "rationale": "A scoped common-case tool reduces latency while preserving the specialist boundary for complex work."
+      },
+      {
+        "id": "baseline-05",
+        "atomIds": ["mcp-is-error", "classify-errors"],
+        "stem": "A valid MCP tool call is rejected by a business rule. How should the tool report it?",
+        "options": [
+          "As a successful empty result",
+          "As a tool execution result with isError true and actionable business context",
+          "As an unknown-method JSON-RPC error",
+          "By throwing away the explanation and returning HTTP 500"
+        ],
+        "answerIndex": 1,
+        "rationale": "The protocol invocation was valid; the operation failed. An execution error lets the model understand and respond to the policy boundary."
+      },
+      {
+        "id": "baseline-06",
+        "atomIds": ["retryability", "empty-versus-failure"],
+        "stem": "lookup_order times out. Which result is most reliable?",
+        "options": [
+          "A successful empty orders array",
+          "A retryable transient error with bounded-retry guidance",
+          "A non-retryable validation error",
+          "A statement that the customer has no orders"
+        ],
+        "answerIndex": 1,
+        "rationale": "The outcome is unknown, not empty. The error should preserve uncertainty and inform a safe retry policy."
+      },
+      {
+        "id": "baseline-07",
+        "atomIds": ["explicit-escalation", "multi-concern-decomposition"],
+        "stem": "A customer asks for a human while also reporting two independent order issues. What should the agent do?",
+        "options": [
+          "Ignore the request and solve both issues autonomously",
+          "Escalate with no investigation or summary",
+          "Honor the human request, separate the concerns, and prepare a structured handoff",
+          "Choose whichever issue appears first and discard the other"
+        ],
+        "answerIndex": 2,
+        "rationale": "A direct human request is an explicit escalation condition, but the handoff should still preserve the complete multi-concern case."
+      },
+      {
+        "id": "baseline-08",
+        "atomIds": ["structured-human-handoff", "context-and-provenance"],
+        "stem": "Two backends report different account statuses from different dates. What belongs in the handoff?",
+        "options": [
+          "Only the newest-looking value without its source",
+          "Both values, sources, dates, the unresolved conflict, and a recommended next check",
+          "The complete raw transcript with no summary",
+          "A single value chosen by the agent's confidence score"
+        ],
+        "answerIndex": 1,
+        "rationale": "Decision-grade context compresses noise while preserving provenance, temporal information, and unresolved uncertainty."
+      }
+    ]
+  },
+  {
+    "id": "scenario",
+    "title": "Integrated customer-support scenario",
+    "description": "Apply the 16 atoms to one production case after completing the learning sessions.",
+    "scenario": "Northstar Retail's support agent can verify customers, retrieve orders, issue refunds, replace damaged products, and escalate cases. Production logs show occasional skipped verification, confused tool selection, unsafe retries, and incomplete handoffs. The team wants higher first-contact resolution without weakening financial controls.",
+    "questions": [
+      {
+        "id": "scenario-01",
+        "atomIds": ["loop-stop-reason", "loop-tool-results"],
+        "stem": "After get_customer returns, the loop calls Claude again with only the original customer message. Claude repeats get_customer. What is the most direct fix?",
+        "options": [
+          "Increase max_tokens",
+          "Append the prior assistant tool_use and matching user tool_result before continuing",
+          "Parse the assistant's text for the word verified",
+          "Force process_refund on the next call"
+        ],
+        "answerIndex": 1,
+        "rationale": "The verified state never entered the model's conversation. Correctly threaded tool results let Claude reason from the completed verification."
+      },
+      {
+        "id": "scenario-02",
+        "atomIds": ["deterministic-prerequisites", "enforcement-hooks"],
+        "stem": "Logs show that 2% of refund attempts occur before identity verification despite clear prompt instructions. What is the proportionate architecture change?",
+        "options": [
+          "Repeat the instruction at the end of every user message",
+          "Add a pre-execution gate that denies refund calls without verified customer state",
+          "Add a PostToolUse hook that apologizes after the refund",
+          "Ask the model to self-score confidence before refunding"
+        ],
+        "answerIndex": 1,
+        "rationale": "Financial and identity invariants require deterministic pre-execution enforcement rather than stronger probabilistic wording."
+      },
+      {
+        "id": "scenario-03",
+        "atomIds": ["descriptive-tool-contracts", "boundary-driven-selection"],
+        "stem": "The agent calls get_customer when a verified user asks, 'Where is order 1842?' Both tools have one-line descriptions. What should the team do first?",
+        "options": [
+          "Build a separate classifier service",
+          "Rewrite and evaluate the tool descriptions around identifiers, outputs, and selection boundaries",
+          "Force get_customer for every request",
+          "Remove lookup_order"
+        ],
+        "answerIndex": 1,
+        "rationale": "The current routing contract is under-specified. Improve and test that contract before adding infrastructure."
+      },
+      {
+        "id": "scenario-04",
+        "atomIds": ["least-privilege-toolsets", "structured-success-results"],
+        "stem": "The escalation summarizer has access to 22 tools and sometimes issues refunds. It only needs case data and handoff creation. What redesign is best?",
+        "options": [
+          "Keep all tools but warn it not to use most of them",
+          "Restrict it to compact case-reading and handoff tools with structured results",
+          "Rename every tool with a number",
+          "Allow refunds only when the summary is long"
+        ],
+        "answerIndex": 1,
+        "rationale": "Role-scoped capabilities remove the unsafe action and reduce selection complexity; compact outputs preserve the context needed for summarization."
+      },
+      {
+        "id": "scenario-05",
+        "atomIds": ["mcp-is-error", "classify-errors", "empty-versus-failure"],
+        "stem": "The order database times out, but lookup_order returns an empty array marked successful. The agent tells the customer no order exists. What should change?",
+        "options": [
+          "Keep the empty array and add a friendlier message",
+          "Return isError with a transient category and preserve empty success only for completed zero-match queries",
+          "Turn every empty array into a permanent failure",
+          "Remove the timeout from logs"
+        ],
+        "answerIndex": 1,
+        "rationale": "The current result collapses uncertainty into absence. Structured failure allows recovery without corrupting the customer-facing conclusion."
+      },
+      {
+        "id": "scenario-06",
+        "atomIds": ["retryability"],
+        "stem": "process_refund times out after submission. What should happen before an automatic retry?",
+        "options": [
+          "Retry immediately until one response succeeds",
+          "Check outcome or use an idempotency key, then apply a bounded retry policy",
+          "Mark the error as validation and ask for a different amount",
+          "Assume the refund failed"
+        ],
+        "answerIndex": 1,
+        "rationale": "A lost response does not prove the side effect failed. Idempotency or reconciliation prevents duplicate refunds."
+      },
+      {
+        "id": "scenario-07",
+        "atomIds": ["explicit-escalation", "multi-concern-decomposition"],
+        "stem": "A customer reports a damaged item, disputes a separate charge, and asks for an exception not covered by policy. What is the best workflow?",
+        "options": [
+          "Escalate the entire message without separating it",
+          "Resolve the first issue and ignore the rest",
+          "Separate the concerns, resolve permitted work, and escalate the policy-gap decision with shared verified context",
+          "Invent a policy exception to maximize first-contact resolution"
+        ],
+        "answerIndex": 2,
+        "rationale": "Decomposition preserves completeness while explicit policy boundaries determine which decision requires a human."
+      },
+      {
+        "id": "scenario-08",
+        "atomIds": ["structured-human-handoff", "context-and-provenance"],
+        "stem": "Which handoff gives the human the best chance of resolving the exception quickly?",
+        "options": [
+          "The full transcript only",
+          "A confident recommendation with no sources",
+          "Verified IDs, separated concerns, evidence with sources and dates, actions attempted, the policy gap, and the recommended decision",
+          "A one-line statement that the agent could not help"
+        ],
+        "answerIndex": 2,
+        "rationale": "The handoff preserves decision-relevant context, provenance, and the unresolved boundary without forcing the human to reconstruct the case."
+      }
+    ]
+  }
+]

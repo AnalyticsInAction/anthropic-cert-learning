@@ -1,0 +1,28 @@
+{
+  "name": "anthropic-cert-learning",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.7.0",
+  "scripts": {
+    "dev": "astro dev",
+    "validate:content": "tsx scripts/validate-content.ts",
+    "check": "astro check",
+    "build": "tsx scripts/validate-content.ts && astro build",
+    "preview": "astro preview",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:all": "pnpm check && pnpm test && pnpm build && pnpm test:e2e"
+  },
+  "dependencies": {
+    "astro": "latest"
+  },
+  "devDependencies": {
+    "@astrojs/check": "latest",
+    "@types/node": "latest",
+    "@playwright/test": "latest",
+    "tsx": "latest",
+    "typescript": "^5.9.3",
+    "vitest": "latest"
+  }
+}

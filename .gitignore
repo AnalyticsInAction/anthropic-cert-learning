@@ -1,0 +1,12 @@
+node_modules/
+.pnpm-store/
+dist/
+.astro/
+playwright-report/
+test-results/
+tmp/
+Claude+Certified+Architect+–+Foundations+Exam+Guide.pdf
+Claude Certified Architect – Foundations.url
+*.pdf
+*.url
+*.local

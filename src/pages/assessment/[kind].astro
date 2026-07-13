@@ -1,0 +1,49 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { assessments, withBase } from '../../lib/content';
+import type { Assessment } from '../../lib/types';
+
+export function getStaticPaths() {
+  return assessments.map((assessment) => ({ params: { kind: assessment.id }, props: { assessment } }));
+}
+
+const { assessment } = Astro.props as { assessment: Assessment };
+const payload = JSON.stringify(assessment).replace(/</g, '\\u003c');
+---
+
+<BaseLayout title={assessment.title} description={assessment.description}>
+  <div class="narrow">
+    <header class="assessment-intro">
+      <p class="eyebrow">{assessment.id === 'baseline' ? 'Before the learning path' : 'After the four sessions'}</p>
+      <h1>{assessment.title}</h1>
+      <p class="lede">{assessment.description}</p>
+      {assessment.scenario && <div class="scenario-box"><strong>Scenario</strong><p>{assessment.scenario}</p></div>}
+    </header>
+
+    <form data-assessment-form>
+      {assessment.questions.map((question, index) => (
+        <article class="question-card">
+          <fieldset>
+            <legend>{index + 1}. {question.stem}</legend>
+            {question.options.map((option, optionIndex) => (
+              <label class="option">
+                <input type="radio" name={question.id} value={optionIndex} required />
+                <span>{option}</span>
+              </label>
+            ))}
+          </fieldset>
+          <div class="question-result" data-question-result={question.id} hidden></div>
+        </article>
+      ))}
+      <div class="assessment-summary" data-assessment-summary aria-live="polite" hidden></div>
+      <div class="button-row">
+        <button type="submit">Score and explain</button>
+        <a class="button secondary" href={assessment.id === 'baseline' ? withBase('sessions/control-the-loop/') : withBase('progress/')}>{assessment.id === 'baseline' ? 'Start session 1' : 'Review progress'}</a>
+      </div>
+    </form>
+  </div>
+  <script is:inline id="assessment-payload" type="application/json" set:html={payload}></script>
+  <script>
+    import '../../scripts/assessment';
+  </script>
+</BaseLayout>

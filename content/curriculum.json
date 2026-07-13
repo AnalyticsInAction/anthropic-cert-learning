@@ -1,0 +1,416 @@
+{
+  "exam": {
+    "id": "ccarf",
+    "name": "Claude Certified Architect - Foundations",
+    "code": "CCAR-F",
+    "guideVersion": "1.0",
+    "effectiveDate": "2026-07",
+    "audience": "Practitioners with some Claude and software-development experience",
+    "pilotScenario": "Customer Support Resolution Agent"
+  },
+  "sources": [
+    {
+      "id": "exam-guide",
+      "title": "Claude Certified Architect - Foundations exam preparation page",
+      "url": "https://anthropic-partners.skilljar.com/claude-certified-architect-foundations-certification#ccarf-prep",
+      "publisher": "Anthropic Partner Academy",
+      "use": "Authoritative exam objectives, scenario framing, and preparation expectations"
+    },
+    {
+      "id": "tool-overview",
+      "title": "Tool use with Claude",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview",
+      "publisher": "Anthropic",
+      "use": "Current tool-use lifecycle and tool-choice behavior"
+    },
+    {
+      "id": "handle-tool-calls",
+      "title": "Handle tool calls",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls",
+      "publisher": "Anthropic",
+      "use": "Current tool_use, tool_result, stop_reason, and error signaling contract"
+    },
+    {
+      "id": "define-tools",
+      "title": "Define tools",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools",
+      "publisher": "Anthropic",
+      "use": "Tool names, descriptions, schemas, examples, and selection guidance"
+    },
+    {
+      "id": "agent-hooks",
+      "title": "Intercept and control agent behavior with hooks",
+      "url": "https://code.claude.com/docs/en/agent-sdk/hooks",
+      "publisher": "Anthropic",
+      "use": "PreToolUse and PostToolUse enforcement, transformation, and observability"
+    },
+    {
+      "id": "mcp-tools",
+      "title": "Model Context Protocol - Tools",
+      "url": "https://modelcontextprotocol.io/specification/2025-11-25/server/tools",
+      "publisher": "Model Context Protocol",
+      "use": "Tool schemas, structured results, and isError behavior"
+    },
+    {
+      "id": "context-windows",
+      "title": "Context windows",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/context-windows",
+      "publisher": "Anthropic",
+      "use": "Context growth, degradation, compaction, and curation"
+    }
+  ],
+  "atoms": [
+    {
+      "id": "loop-stop-reason",
+      "domain": "1 - Agentic Architecture & Orchestration",
+      "objective": "1.1",
+      "title": "Let stop_reason control the loop",
+      "summary": "Use the response contract, not prose heuristics, to decide whether an agent should execute a tool or finish.",
+      "explanation": [
+        "A client-side tool loop asks Claude for a response and then inspects the structured result. When Claude returns stop_reason tool_use, the application executes each requested tool and continues the loop. When it returns end_turn, the application can present the completed answer.",
+        "Do not parse assistant wording such as 'done' or impose an arbitrary iteration count as the normal completion signal. Those approaches ignore the API contract. A production implementation must also handle other documented stop reasons, but the exam objective focuses on correctly distinguishing tool_use from end_turn."
+      ],
+      "decisionRule": "Use stop_reason as the primary control signal; treat free-form assistant text as content, not loop control.",
+      "misconception": "A sentence that sounds final is not a reliable completion indicator.",
+      "check": {
+        "prompt": "Claude returns a tool_use block and also says, 'I will now check the order.' Should the application stop or continue, and why?",
+        "expectedPoints": ["Continue", "Execute the requested tool", "The structured stop_reason outranks the prose"],
+        "modelAnswer": "Continue. Execute the requested tool, append its result correctly, and call Claude again because stop_reason is tool_use. The accompanying prose does not end the loop.",
+        "feedbackCorrect": "Exactly. You used the structured lifecycle signal.",
+        "feedbackRetry": "Anchor the decision to stop_reason, not to how final the assistant text sounds."
+      },
+      "reviewPrompt": "What two stop_reason values form the exam's core agentic-loop decision?",
+      "sourceIds": ["exam-guide", "tool-overview", "handle-tool-calls"]
+    },
+    {
+      "id": "loop-tool-results",
+      "domain": "1 - Agentic Architecture & Orchestration",
+      "objective": "1.1",
+      "title": "Return tool results into the conversation",
+      "summary": "A tool call only becomes useful reasoning context after its result is matched and returned to Claude.",
+      "explanation": [
+        "For a client tool, Claude emits a tool_use block with an ID, name, and schema-conforming input. Your application runs the operation and sends a tool_result that refers to the same tool-use ID.",
+        "The assistant tool-use message and the user tool-result message must remain in conversation history. If the result is omitted, mismatched, or inserted out of sequence, Claude cannot reliably reason from what the tool discovered and the API may reject the message structure."
+      ],
+      "decisionRule": "Preserve the assistant tool_use and immediately follow it with the matching user tool_result before asking Claude for the next action.",
+      "misconception": "Executing the backend function is not enough; its result must be returned through the model's message contract.",
+      "check": {
+        "prompt": "An order lookup succeeded in your backend, but the next Claude call only includes the original user request. What critical step is missing?",
+        "expectedPoints": ["Append the assistant tool_use", "Append a matching tool_result", "Use the tool_use ID"],
+        "modelAnswer": "Add the assistant response containing tool_use to history, then add a user tool_result block with the matching tool_use_id and lookup output before continuing.",
+        "feedbackCorrect": "Right. The model can only reason from tool data that is returned in the conversation contract.",
+        "feedbackRetry": "Think about how the backend result becomes visible to Claude on the next turn."
+      },
+      "reviewPrompt": "Which identifier connects a client tool result to Claude's requested tool call?",
+      "sourceIds": ["exam-guide", "handle-tool-calls"]
+    },
+    {
+      "id": "deterministic-prerequisites",
+      "domain": "1 - Agentic Architecture & Orchestration",
+      "objective": "1.4",
+      "title": "Enforce critical prerequisites in code",
+      "summary": "When a rule must never be skipped, block the downstream operation programmatically.",
+      "explanation": [
+        "Prompts influence model behavior, but they do not create a deterministic guarantee. In a refund workflow, identity verification before order access or payment changes is a business invariant, not a preference.",
+        "Represent that invariant as a prerequisite gate: reject lookup_order or process_refund until get_customer has returned a verified customer ID. Prompt instructions can explain the policy, while code enforces it."
+      ],
+      "decisionRule": "Use programmatic gates for safety, authorization, financial, and compliance invariants; use prompts for flexible judgment within the allowed boundary.",
+      "misconception": "More emphatic prompt wording does not turn probabilistic compliance into a hard guarantee.",
+      "check": {
+        "prompt": "A refund must never be processed before identity verification. Is a system-prompt instruction sufficient? What should enforce the rule?",
+        "expectedPoints": ["No", "Programmatic prerequisite or gate", "Prompt can explain but not guarantee"],
+        "modelAnswer": "No. Add a programmatic prerequisite that blocks the refund tool until verified identity state exists. Keep the prompt as guidance, not as the only control.",
+        "feedbackCorrect": "Correct. You separated flexible model judgment from a hard business invariant.",
+        "feedbackRetry": "Ask whether even a small non-compliance rate would be acceptable. If not, enforce outside the prompt."
+      },
+      "reviewPrompt": "What test tells you to choose a programmatic gate over prompt guidance?",
+      "sourceIds": ["exam-guide", "agent-hooks"]
+    },
+    {
+      "id": "enforcement-hooks",
+      "domain": "1 - Agentic Architecture & Orchestration",
+      "objective": "1.5",
+      "title": "Choose the hook at the right lifecycle point",
+      "summary": "Use pre-tool hooks to block or modify calls and post-tool hooks to normalize or enrich results.",
+      "explanation": [
+        "A PreToolUse hook runs before execution and can allow, deny, request approval, or modify tool input. It is the natural point for a refund threshold, protected path, or mandatory approval rule.",
+        "A PostToolUse hook runs after a tool returns. It is useful for normalizing timestamps, status codes, or heterogeneous backend shapes before Claude reasons about the result. Hooks also support logging and auditability."
+      ],
+      "decisionRule": "Block or rewrite before execution; normalize, annotate, or audit after execution.",
+      "misconception": "PostToolUse is too late to prevent a side effect that has already occurred.",
+      "check": {
+        "prompt": "Which hook would you use to block refunds over $500, and which hook would normalize three backends' date formats?",
+        "expectedPoints": ["PreToolUse blocks the refund", "PostToolUse normalizes results"],
+        "modelAnswer": "Use PreToolUse to deny or redirect the over-limit refund before execution. Use PostToolUse to normalize the returned date formats before Claude consumes them.",
+        "feedbackCorrect": "Yes. The lifecycle position matches the control you need.",
+        "feedbackRetry": "Place prevention before the side effect and transformation after the result exists."
+      },
+      "reviewPrompt": "What is the simplest distinction between PreToolUse and PostToolUse?",
+      "sourceIds": ["exam-guide", "agent-hooks"]
+    },
+    {
+      "id": "descriptive-tool-contracts",
+      "domain": "2 - Tool Design & MCP Integration",
+      "objective": "2.1",
+      "title": "Treat descriptions as routing contracts",
+      "summary": "Claude selects tools from names, descriptions, schemas, and context, so vague descriptions create ambiguous routing.",
+      "explanation": [
+        "A useful tool description states what the tool does, when to use it, when not to use it, what each input means, what it returns, and important limitations. This is especially important when tools accept similar identifiers.",
+        "For example, get_customer should say that it resolves and verifies a person or account. lookup_order should say that it retrieves a known order and does not verify identity. The contrast gives Claude a decision boundary."
+      ],
+      "decisionRule": "Describe both capability and selection boundary; differentiate similar tools by when to use them, not merely what they return.",
+      "misconception": "A clear function name does not replace a complete model-facing description.",
+      "check": {
+        "prompt": "Two tools both say 'retrieves information' and accept an ID. What is the first, highest-leverage improvement?",
+        "expectedPoints": ["Expand descriptions", "State inputs and outputs", "Explain when to use each versus the other"],
+        "modelAnswer": "Rewrite both descriptions to state their purpose, accepted identifiers, outputs, edge cases, and explicit use-versus-not-use boundaries.",
+        "feedbackCorrect": "Correct. Repair the model-facing contract before adding routing infrastructure.",
+        "feedbackRetry": "Start with the information Claude uses directly when choosing among tools."
+      },
+      "reviewPrompt": "What extra information makes a tool description useful for routing?",
+      "sourceIds": ["exam-guide", "define-tools"]
+    },
+    {
+      "id": "boundary-driven-selection",
+      "domain": "2 - Tool Design & MCP Integration",
+      "objective": "2.1",
+      "title": "Test selection at the boundaries",
+      "summary": "Tool quality is demonstrated by ambiguous edge cases, not by obvious happy-path prompts.",
+      "explanation": [
+        "A description may look distinct to a human while still producing collisions for a model. Build a small evaluation set containing obvious requests, near-boundary requests, missing information, and requests that should use neither tool.",
+        "If lookup_order is selected for a customer-only request, sharpen its exclusion boundary. If the schema is complex, add input examples after the descriptions are clear. Measure selection before and after the change."
+      ],
+      "decisionRule": "Evaluate the confusion boundary, revise descriptions first, and add examples only where the remaining ambiguity is structural or format-sensitive.",
+      "misconception": "More happy-path examples can hide the exact ambiguity you need to diagnose.",
+      "check": {
+        "prompt": "Why should a tool-selection test include requests that should use neither available tool?",
+        "expectedPoints": ["Tests abstention", "Exposes over-broad descriptions", "Prevents forced misrouting"],
+        "modelAnswer": "It tests whether the tool boundaries allow Claude to abstain or ask for clarification instead of forcing every request into an over-broad capability.",
+        "feedbackCorrect": "Exactly. A good router knows both where a tool applies and where it does not.",
+        "feedbackRetry": "Consider what happens when every description sounds applicable to every request."
+      },
+      "reviewPrompt": "Which prompts reveal tool-description weaknesses better than obvious examples?",
+      "sourceIds": ["exam-guide", "define-tools"]
+    },
+    {
+      "id": "least-privilege-toolsets",
+      "domain": "2 - Tool Design & MCP Integration",
+      "objective": "2.3",
+      "title": "Scope tools to the agent's role",
+      "summary": "Give each agent the smallest coherent tool surface that supports its responsibility.",
+      "explanation": [
+        "A specialist with many unrelated tools faces more routing choices and can cross responsibility boundaries. A support-resolution agent might need customer, order, refund, and escalation tools; a synthesis agent usually should not receive the whole research stack.",
+        "Least privilege does not mean creating dozens of tiny overlapping tools. Consolidate closely related operations when that reduces ambiguity, while withholding capabilities that do not belong to the role."
+      ],
+      "decisionRule": "Minimize irrelevant capabilities, then make the remaining tool set coherent rather than artificially fragmented.",
+      "misconception": "More tools do not automatically make an agent more capable; they can make selection less reliable.",
+      "check": {
+        "prompt": "A report-synthesis agent performs simple fact checks often but occasionally needs deep research. What tool access balances speed and role separation?",
+        "expectedPoints": ["Give a scoped verification tool", "Route deep research through coordinator or specialist", "Do not grant the full search stack"],
+        "modelAnswer": "Give it a constrained verify_fact tool for the common simple case and keep deep investigation delegated through the coordinator to the research specialist.",
+        "feedbackCorrect": "Right. You optimized the common path without dissolving specialization.",
+        "feedbackRetry": "Separate the frequent narrow need from the occasional broad capability."
+      },
+      "reviewPrompt": "How do least privilege and tool consolidation coexist?",
+      "sourceIds": ["exam-guide", "define-tools"]
+    },
+    {
+      "id": "structured-success-results",
+      "domain": "2 - Tool Design & MCP Integration",
+      "objective": "2.1",
+      "title": "Return compact structured success results",
+      "summary": "Stable result shapes reduce downstream interpretation work and preserve context for reasoning.",
+      "explanation": [
+        "A tool result should include the identifiers, status, and decision-relevant fields Claude needs next. Avoid dumping an entire backend response when five fields answer the question.",
+        "MCP tools can declare output schemas and return structuredContent. A client can validate that structure. Stable semantic identifiers and explicit empty collections make success results easier to distinguish from failures and cheaper to carry through context."
+      ],
+      "decisionRule": "Return the smallest validated structure that supports the next decision, while preserving identifiers needed for later calls.",
+      "misconception": "Verbose raw output is not automatically safer; noise consumes context and obscures the fields that matter.",
+      "check": {
+        "prompt": "A customer lookup backend returns 80 fields, but the next step needs customer_id, verification_status, and account_tier. What should the tool expose?",
+        "expectedPoints": ["Only high-signal fields", "Stable identifiers", "Validated structured result"],
+        "modelAnswer": "Return a compact structured result containing the stable customer ID, verification status, account tier, and only any other field required by the next decision.",
+        "feedbackCorrect": "Correct. High-signal structure improves both reliability and context efficiency.",
+        "feedbackRetry": "Ask which fields Claude actually needs to choose the next action."
+      },
+      "reviewPrompt": "What makes a successful tool result useful to the next model turn?",
+      "sourceIds": ["exam-guide", "define-tools", "mcp-tools"]
+    },
+    {
+      "id": "mcp-is-error",
+      "domain": "2 - Tool Design & MCP Integration",
+      "objective": "2.2",
+      "title": "Make tool execution failures visible",
+      "summary": "Use the tool-result error signal for failures Claude can reason about and potentially recover from.",
+      "explanation": [
+        "MCP distinguishes protocol errors from tool execution errors. Unknown methods or malformed protocol requests are JSON-RPC errors. Failures inside a valid tool invocation - such as invalid business input or an upstream API failure - belong in the tool result with isError true and actionable content.",
+        "In the direct Claude API message format, the corresponding tool_result field is is_error. The exam guide uses the MCP spelling isError, so know which contract you are discussing."
+      ],
+      "decisionRule": "Signal execution failures inside the tool result so the model can see the failure and decide how to recover.",
+      "misconception": "Returning failure text as an ordinary successful result hides the state change Claude needs for recovery.",
+      "check": {
+        "prompt": "An MCP tool reaches the upstream service but receives a business-rule rejection. Should this be an unknown-method JSON-RPC error or a tool result with isError?",
+        "expectedPoints": ["Tool result", "isError true", "Include actionable explanation"],
+        "modelAnswer": "Return a tool execution result with isError true and a useful business-rule explanation. The invocation was valid; the operation itself was rejected.",
+        "feedbackCorrect": "Yes. You separated protocol failure from execution failure.",
+        "feedbackRetry": "The server understood the request and ran the correct tool; classify what failed after that."
+      },
+      "reviewPrompt": "When does an MCP failure belong in isError rather than a JSON-RPC protocol error?",
+      "sourceIds": ["exam-guide", "handle-tool-calls", "mcp-tools"]
+    },
+    {
+      "id": "classify-errors",
+      "domain": "2 - Tool Design & MCP Integration",
+      "objective": "2.2",
+      "title": "Classify errors by the recovery they permit",
+      "summary": "Transient, validation, permission, and business failures need different next actions.",
+      "explanation": [
+        "A timeout may justify a retry. Invalid input usually needs corrected arguments or user clarification. A permission failure needs authorization or escalation. A business-rule rejection should be explained rather than retried unchanged.",
+        "Return an error category, a human-readable message, and relevant details such as the invalid field or policy boundary. Categories are useful only when they lead to distinct recovery behavior."
+      ],
+      "decisionRule": "Classify by what the agent can do next, not by an arbitrary internal exception hierarchy.",
+      "misconception": "The generic message 'operation failed' prevents intelligent recovery even when the backend knows the cause.",
+      "check": {
+        "prompt": "Match each failure to its likely next action: timeout, invalid order ID, refund above policy limit, missing account permission.",
+        "expectedPoints": ["Timeout retry", "Invalid ID correct or clarify", "Policy limit explain or escalate", "Permission authorize or escalate"],
+        "modelAnswer": "Retry the timeout under policy; correct or clarify the invalid ID; explain or escalate the policy-limit rejection; and obtain authorization or escalate the permission failure.",
+        "feedbackCorrect": "Correct. The categories now carry operational meaning.",
+        "feedbackRetry": "For each error, ask whether repeating the same call unchanged could succeed."
+      },
+      "reviewPrompt": "What is the purpose of an error category in an agentic workflow?",
+      "sourceIds": ["exam-guide", "mcp-tools"]
+    },
+    {
+      "id": "retryability",
+      "domain": "2 - Tool Design & MCP Integration",
+      "objective": "2.2",
+      "title": "Make retryability explicit",
+      "summary": "A retry policy should depend on failure semantics, bounded attempts, and idempotency.",
+      "explanation": [
+        "Include an explicit retryable or isRetryable flag in the application-level error payload when the exam scenario calls for structured metadata. A transient timeout may be retryable; invalid input and policy denial are normally not retryable without changing something.",
+        "Even a retryable error should not trigger an unbounded loop. Apply a bounded policy and consider whether repeating the operation is safe. A write or refund call may require an idempotency key or status check before retrying."
+      ],
+      "decisionRule": "Retry only when the error is transient, the attempt is within policy, and repetition cannot duplicate a side effect.",
+      "misconception": "Exponential backoff does not make a non-retryable business rejection retryable.",
+      "check": {
+        "prompt": "A refund call times out after the backend may have processed it. Why is 'retryable: true' alone insufficient?",
+        "expectedPoints": ["Possible duplicate side effect", "Need idempotency or status check", "Bound retries"],
+        "modelAnswer": "The timeout leaves the outcome uncertain. Check status or use an idempotency key before a bounded retry so the customer is not refunded twice.",
+        "feedbackCorrect": "Exactly. Retry safety includes side-effect semantics, not only error category.",
+        "feedbackRetry": "Consider what happens if the first call succeeded but the response was lost."
+      },
+      "reviewPrompt": "What three conditions make an automatic retry appropriate?",
+      "sourceIds": ["exam-guide", "mcp-tools"]
+    },
+    {
+      "id": "empty-versus-failure",
+      "domain": "2 - Tool Design & MCP Integration",
+      "objective": "2.2",
+      "title": "Keep valid empty results distinct from failures",
+      "summary": "No matches can be a successful outcome; hiding a failure as an empty list corrupts downstream reasoning.",
+      "explanation": [
+        "A completed search with zero matching orders should return success with an empty collection and relevant query metadata. A timeout that prevented the search from completing should return an error.",
+        "If a timeout is converted into an empty success result, the agent may tell the customer that no order exists. If a valid empty result is converted into an error, the agent may waste time retrying a correct answer."
+      ],
+      "decisionRule": "Represent outcome state explicitly: completed with zero matches is success; unable to determine is failure.",
+      "misconception": "Both outcomes may contain no records, but they do not mean the same thing.",
+      "check": {
+        "prompt": "What should lookup_order return when the query ran successfully but found nothing, versus when the database timed out?",
+        "expectedPoints": ["Successful empty result", "Timeout error", "Do not conflate"],
+        "modelAnswer": "Return a successful result with an empty orders collection for no matches. Return a structured retryable error for the timeout because the result is unknown.",
+        "feedbackCorrect": "Correct. Downstream behavior can now distinguish absence from uncertainty.",
+        "feedbackRetry": "Ask whether the system actually completed the requested lookup."
+      },
+      "reviewPrompt": "What question separates an empty success from a failure?",
+      "sourceIds": ["exam-guide", "mcp-tools"]
+    },
+    {
+      "id": "explicit-escalation",
+      "domain": "5 - Context Management & Reliability",
+      "objective": "5.2",
+      "title": "Define explicit escalation boundaries",
+      "summary": "Escalate from observable criteria, not vague self-reported confidence.",
+      "explanation": [
+        "Useful escalation criteria include a customer request for a human, a policy gap, insufficient authorization, conflicting evidence, repeated inability to progress, or a decision outside the agent's permitted scope.",
+        "Self-reported confidence can be a signal, but it should not be the only gate unless it has been calibrated against labeled outcomes. Start by defining concrete case boundaries and examples of when to resolve versus escalate."
+      ],
+      "decisionRule": "Route on explicit observable conditions first; use confidence thresholds only after measuring how they relate to actual accuracy.",
+      "misconception": "A fluent agent can be confidently wrong, so a raw 1-to-10 self-rating is not a control system.",
+      "check": {
+        "prompt": "Name three escalation conditions that are more reliable than the agent merely saying it feels uncertain.",
+        "expectedPoints": ["Customer asks for human", "Policy gap", "Permission or authority limit", "Conflicting evidence", "Cannot progress"],
+        "modelAnswer": "Examples include an explicit human request, a policy gap, an action outside the agent's authority, conflicting evidence, or repeated inability to progress after allowed recovery attempts.",
+        "feedbackCorrect": "Good. Those criteria can be observed, tested, and audited.",
+        "feedbackRetry": "Choose conditions visible in the case or system state, not only an internal feeling."
+      },
+      "reviewPrompt": "Why is uncalibrated self-reported confidence a weak escalation gate?",
+      "sourceIds": ["exam-guide"]
+    },
+    {
+      "id": "multi-concern-decomposition",
+      "domain": "1 - Agentic Architecture & Orchestration",
+      "objective": "1.4",
+      "title": "Separate concerns before resolving them",
+      "summary": "Decompose a multi-issue request, investigate each concern, then synthesize one coherent response.",
+      "explanation": [
+        "A customer may combine a damaged delivery, an address change, and a disputed charge. Treating the message as one undifferentiated task encourages missed issues or premature escalation.",
+        "Identify each concern, note shared customer and order context, and investigate independent concerns in parallel when safe. Preserve dependencies: identity verification may be shared, while a refund decision may depend on evidence from one branch."
+      ],
+      "decisionRule": "Split by customer outcome, share verified context deliberately, parallelize independent investigation, and synthesize before responding.",
+      "misconception": "Parallelism is not the goal by itself; correct dependency handling is.",
+      "check": {
+        "prompt": "A customer reports a missing item and asks to change the delivery address for the remaining shipment. What should the coordinator do before choosing tools?",
+        "expectedPoints": ["Identify two concerns", "Establish shared verified context", "Track dependencies", "Synthesize one response"],
+        "modelAnswer": "Create separate missing-item and address-change work items, establish shared verified customer/order context, investigate independent parts safely, and combine the outcomes into one resolution.",
+        "feedbackCorrect": "Exactly. You preserved completeness without losing a unified customer experience.",
+        "feedbackRetry": "Count the distinct outcomes the customer is asking for before planning the workflow."
+      },
+      "reviewPrompt": "What must happen after parallel investigation of a multi-concern request?",
+      "sourceIds": ["exam-guide"]
+    },
+    {
+      "id": "structured-human-handoff",
+      "domain": "1 - Agentic Architecture & Orchestration",
+      "objective": "1.4",
+      "title": "Hand off decisions, not transcripts",
+      "summary": "Give the human the verified state, unresolved decision, evidence, and recommended next action.",
+      "explanation": [
+        "The receiving human may not have the full conversation or time to reconstruct it. A useful handoff identifies the customer and case, separates verified facts from claims, explains actions already attempted, states the escalation trigger, and recommends a next step.",
+        "Include identifiers and amounts only when needed and permitted. Preserve uncertainty rather than turning an unverified claim into a fact. A long transcript without a decision summary shifts the work instead of handing it off."
+      ],
+      "decisionRule": "Summarize identity, issue, verified evidence, actions taken, unresolved decision, policy boundary, and recommended next action.",
+      "misconception": "More transcript is not necessarily more context; the receiver needs decision-grade context.",
+      "check": {
+        "prompt": "What should a refund-policy escalation summary contain if the human cannot see the original conversation?",
+        "expectedPoints": ["Verified customer and order IDs", "Issue and evidence", "Actions attempted", "Policy boundary", "Requested or recommended action"],
+        "modelAnswer": "Include verified customer/order identifiers, the issue and evidence, relevant amount, what the agent already tried, the exact policy gap or limit, and a recommended next action with unresolved questions.",
+        "feedbackCorrect": "Correct. The human can act without reconstructing the entire session.",
+        "feedbackRetry": "Imagine what facts the receiver needs to make the very next decision."
+      },
+      "reviewPrompt": "What is the purpose of a structured human handoff?",
+      "sourceIds": ["exam-guide"]
+    },
+    {
+      "id": "context-and-provenance",
+      "domain": "5 - Context Management & Reliability",
+      "objective": "5.1 / 5.6",
+      "title": "Compress context without erasing provenance",
+      "summary": "Keep decision-relevant facts and their origins while removing verbose operational noise.",
+      "explanation": [
+        "Long conversations and verbose tool output consume the working context, and more context is not automatically better. Extract compact facts, stable identifiers, decisions, unresolved questions, and timestamps into structured state.",
+        "Compression must preserve where each important claim came from. Label customer statements, tool-verified facts, policy text, and agent inferences separately. When sources conflict, retain the conflict and dates instead of silently selecting one value."
+      ],
+      "decisionRule": "Remove repetition and raw noise, but retain claim-source links, dates, uncertainty, decisions, and open questions.",
+      "misconception": "A shorter summary is harmful if it turns contested or time-sensitive information into an unqualified fact.",
+      "check": {
+        "prompt": "Two tools return different account statuses collected on different dates. How should compacted state represent them?",
+        "expectedPoints": ["Keep both values", "Preserve source", "Preserve dates", "Annotate conflict or temporal difference"],
+        "modelAnswer": "Keep both status values with their tool source and collection date, then mark the discrepancy for reconciliation rather than choosing one without evidence.",
+        "feedbackCorrect": "Exactly. You compressed volume while retaining the information needed to resolve uncertainty.",
+        "feedbackRetry": "Do not discard the metadata that could explain why the values differ."
+      },
+      "reviewPrompt": "Which metadata must survive context compression to preserve provenance?",
+      "sourceIds": ["exam-guide", "context-windows"]
+    }
+  ]
+}

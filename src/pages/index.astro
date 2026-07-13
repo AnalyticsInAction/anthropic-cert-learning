@@ -1,0 +1,85 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { curriculum, packets, withBase } from '../lib/content';
+---
+
+<BaseLayout title="CCAR-F Learning Lab">
+  <div class="page-shell">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Atomic learning · immediate retrieval · applied judgment</p>
+        <h1>Learn the decision, then prove you can use it.</h1>
+        <p class="lede">A focused CCAR-F pilot built around the Customer Support Resolution Agent scenario. Four short sessions turn architecture concepts into decisions you can explain aloud and apply under exam pressure.</p>
+        <div class="button-row">
+          <a class="button" href={withBase('assessment/baseline/')}>Take the baseline</a>
+          <a class="button secondary" href={withBase('sessions/control-the-loop/')}>Start session 1</a>
+        </div>
+      </div>
+      <aside class="hero-card" aria-label="Exam guide summary">
+        <span class="exam-code">{curriculum.exam.code}</span>
+        <h3>{curriculum.exam.name}</h3>
+        <p>Guide v{curriculum.exam.guideVersion}, effective {curriculum.exam.effectiveDate}. This pilot covers a cross-domain customer-support slice.</p>
+        <div class="stat-grid">
+          <div class="stat"><strong>60</strong><span>exam items</span></div>
+          <div class="stat"><strong>120</strong><span>minutes</span></div>
+          <div class="stat"><strong>5</strong><span>domains</span></div>
+          <div class="stat"><strong>4 of 6</strong><span>scenarios</span></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="section" aria-labelledby="progress-heading">
+      <div class="section-heading">
+        <div><p class="eyebrow">Your local record</p><h2 id="progress-heading">Pick up where you left off</h2></div>
+        <a href={withBase('progress/')}>Open progress dashboard</a>
+      </div>
+      <div class="progress-panel" data-home-progress data-total-atoms={curriculum.atoms.length} data-total-packets={packets.length}>
+        <div class="progress-metric"><strong>0/{curriculum.atoms.length}</strong><span>atoms attempted</span></div>
+        <div class="progress-metric"><strong>0/{packets.length}</strong><span>sessions completed</span></div>
+        <div class="progress-metric"><strong>0</strong><span>reviews due</span></div>
+        <div class="progress-track"><span style="width:0%"></span></div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="sessions-heading">
+      <div class="section-heading">
+        <div><p class="eyebrow">Four session packets</p><h2 id="sessions-heading">One coherent learning path</h2></div>
+        <p>Each packet teaches four atoms, tests each immediately, and can be copied into ChatGPT Live for a hands-free spoken session.</p>
+      </div>
+      <div class="card-grid">
+        {packets.map((packet, index) => (
+          <article class="card">
+            <div class="card-meta"><span class="packet-number">{index + 1}</span><span>{packet.durationMinutes} min · 4 atoms</span></div>
+            <h3>{packet.title}</h3>
+            <p>{packet.summary}</p>
+            <a class="button secondary" href={withBase(`sessions/${packet.id}/`)}>Open session</a>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="apply-heading">
+      <div class="section-heading">
+        <div><p class="eyebrow">Apply, do not just recognise</p><h2 id="apply-heading">Close the loop with a scenario</h2></div>
+        <p>The baseline and final scenario use different original questions, so improvement is not simply answer memorisation.</p>
+      </div>
+      <div class="card-grid">
+        <article class="card">
+          <div class="card-meta"><span>Before learning</span><span>8 questions</span></div>
+          <h3>Baseline assessment</h3>
+          <p>Find the architecture decisions that already feel natural and the ones that need deliberate practice.</p>
+          <a class="button secondary" href={withBase('assessment/baseline/')}>Take baseline</a>
+        </article>
+        <article class="card">
+          <div class="card-meta"><span>After four sessions</span><span>8 questions</span></div>
+          <h3>Integrated support scenario</h3>
+          <p>Diagnose a production support agent across lifecycle, tools, recovery, and human handoff.</p>
+          <a class="button secondary" href={withBase('assessment/scenario/')}>Apply the learning</a>
+        </article>
+      </div>
+    </section>
+  </div>
+  <script>
+    import '../scripts/home';
+  </script>
+</BaseLayout>

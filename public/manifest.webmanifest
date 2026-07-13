@@ -1,0 +1,15 @@
+{
+  "name": "CCAR-F Learning Lab",
+  "short_name": "CCAR-F Lab",
+  "description": "Atomic lessons, voice-session packets, and scenario practice for the Claude Certified Architect - Foundations exam.",
+  "start_url": "/anthropic-cert-learning/",
+  "scope": "/anthropic-cert-learning/",
+  "display": "standalone",
+  "background_color": "#f7f5ef",
+  "theme_color": "#17251f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,109 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { buildPublishedPacket, packets, sourceById, withBase } from '../../lib/content';
+import type { Packet } from '../../lib/types';
+
+export function getStaticPaths() {
+  return packets.map((packet) => ({ params: { id: packet.id }, props: { packet } }));
+}
+
+const { packet } = Astro.props as { packet: Packet };
+const published = buildPublishedPacket(packet, import.meta.env.PUBLIC_DEPLOY_SHA ?? 'local');
+const packetPayload = JSON.stringify(published).replace(/</g, '\\u003c');
+const sourceUrl = 'https://github.com/AnalyticsInAction/anthropic-cert-learning/blob/main/content/curriculum.json';
+---
+
+<BaseLayout title={packet.title} description={packet.summary}>
+  <div class="narrow">
+    <header class="session-header">
+      <p class="eyebrow">Session packet · {packet.durationMinutes} minutes</p>
+      <h1>{packet.title}</h1>
+      <p class="lede">{packet.summary}</p>
+      <div class="session-meta">
+        <span>4 atomic lessons</span><span>Immediate retrieval</span><span>Version {packet.version}</span>
+      </div>
+      <div class="button-row">
+        <button data-copy-session>Copy voice session</button>
+        <button class="secondary" data-share-session>Share</button>
+        <button class="ghost" data-copy-link>Copy link</button>
+        <a class="button ghost" href={withBase(`packets/${packet.id}.json`)}>Open packet JSON</a>
+      </div>
+      <p class="status-line" data-copy-notice aria-live="polite"></p>
+    </header>
+
+    <section class="session-tools" aria-label="Session tools">
+      <div class="tool-panel">
+        <h2>Use with ChatGPT Live</h2>
+        <p>While parked, copy the complete session into a normal ChatGPT conversation. Confirm it is ready, then start Live voice. No screen interaction is required once the session begins.</p>
+      </div>
+      <div class="tool-panel" data-speech-panel>
+        <h2>Read aloud</h2>
+        <div data-speech-controls>
+          <div class="field-row">
+            <label>Voice <select data-voice-select aria-label="Read-aloud voice"></select></label>
+            <label>Speed <input data-speech-speed type="range" min="0.75" max="1.35" step="0.05" value="1" /></label>
+          </div>
+          <div class="button-row">
+            <button data-speech-play>Play</button><button class="secondary" data-speech-pause>Pause / resume</button><button class="ghost" data-speech-stop>Stop</button>
+          </div>
+        </div>
+        <p class="status-line" data-speech-status aria-live="polite"></p>
+      </div>
+    </section>
+
+    <main class="lesson-list" data-packet data-packet-id={packet.id}>
+      {published.atoms.map((atom, index) => (
+        <article class="lesson-card" data-atom-id={atom.id}>
+          <header class="lesson-head">
+            <span class="atom-index">{index + 1}</span>
+            <div>
+              <p class="lesson-domain">Objective {atom.objective} · {atom.domain}</p>
+              <h3>{atom.title}</h3>
+              <p>{atom.summary}</p>
+            </div>
+          </header>
+          <div class="lesson-body">
+            {atom.explanation.map((paragraph) => <p>{paragraph}</p>)}
+            <div class="decision-rule"><strong>Decision rule</strong><p>{atom.decisionRule}</p></div>
+            <div class="common-trap"><strong>Common trap</strong><p>{atom.misconception}</p></div>
+            <details class="retrieval">
+              <summary>Test yourself immediately</summary>
+              <p>{atom.check.prompt}</p>
+              <div class="model-answer"><strong>A strong answer</strong><p>{atom.check.modelAnswer}</p></div>
+              <p>Did your answer include the essential meaning?</p>
+              <div class="button-row">
+                <button data-result="correct" data-atom-id={atom.id}>Yes, record correct</button>
+                <button class="secondary" data-result="retry" data-atom-id={atom.id}>Not yet, schedule retry</button>
+              </div>
+              <p class="status-line" data-attempt-status aria-live="polite"></p>
+            </details>
+            <ul class="source-list" aria-label="Sources">
+              {atom.sourceIds.map((sourceId) => {
+                const source = sourceById.get(sourceId);
+                return source ? <li><a href={source.url}>{source.title}</a></li> : null;
+              })}
+              <li><a href={sourceUrl}>Canonical lesson source</a></li>
+            </ul>
+          </div>
+        </article>
+      ))}
+    </main>
+
+    <section class="section">
+      <div class="tool-panel">
+        <p class="eyebrow">Finish the session</p>
+        <h2>Record the packet, then keep moving</h2>
+        <p>The atom answers are your evidence of learning. Mark the packet complete after attempting all four, then return later when the review schedule brings them back.</p>
+        <div class="button-row">
+          <button data-complete-packet>Mark session complete</button>
+          <a class="button secondary" href={withBase('progress/')}>View progress</a>
+        </div>
+        <p class="status-line" data-packet-status aria-live="polite"></p>
+      </div>
+    </section>
+  </div>
+  <script is:inline id="packet-payload" type="application/json" set:html={packetPayload}></script>
+  <script>
+    import '../../scripts/session';
+  </script>
+</BaseLayout>

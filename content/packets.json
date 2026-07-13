@@ -1,0 +1,90 @@
+[
+  {
+    "id": "control-the-loop",
+    "version": "1.0.0",
+    "title": "Control the agentic loop",
+    "durationMinutes": 15,
+    "summary": "Learn how structured lifecycle signals, tool results, gates, and hooks create a reliable support workflow.",
+    "atomIds": [
+      "loop-stop-reason",
+      "loop-tool-results",
+      "deterministic-prerequisites",
+      "enforcement-hooks"
+    ],
+    "priorReviewAtomIds": [],
+    "tutorProtocol": [
+      "Teach exactly one atom at a time in no more than 90 seconds.",
+      "Ask the atom's open-ended check immediately and wait for my spoken answer.",
+      "Compare meaning rather than exact wording, then give concise feedback.",
+      "If my answer misses a required point, explain only that gap and ask one retry question.",
+      "Do not continue until I answer or explicitly say skip.",
+      "At the end, ask two mixed retrieval questions and summarize the decisions I should remember."
+    ]
+  },
+  {
+    "id": "design-tool-contracts",
+    "version": "1.0.0",
+    "title": "Design tool contracts Claude can route",
+    "durationMinutes": 18,
+    "summary": "Make tool selection more reliable through descriptions, boundary tests, scoped access, and compact results.",
+    "atomIds": [
+      "descriptive-tool-contracts",
+      "boundary-driven-selection",
+      "least-privilege-toolsets",
+      "structured-success-results"
+    ],
+    "priorReviewAtomIds": ["deterministic-prerequisites"],
+    "tutorProtocol": [
+      "Start by asking me to recall when code should enforce a prerequisite.",
+      "Teach exactly one new atom at a time in no more than 90 seconds.",
+      "Ask the atom's open-ended check immediately and wait for my spoken answer.",
+      "Use customer-support examples, and make me state the decision boundary in my own words.",
+      "If my answer is partial, name the missing distinction and ask me to repair it.",
+      "Finish with one ambiguous tool-routing example that combines at least two atoms."
+    ]
+  },
+  {
+    "id": "recover-from-tool-errors",
+    "version": "1.0.0",
+    "title": "Recover from tool errors",
+    "durationMinutes": 16,
+    "summary": "Distinguish protocol and execution errors, classify recovery, retry safely, and preserve valid empty results.",
+    "atomIds": [
+      "mcp-is-error",
+      "classify-errors",
+      "retryability",
+      "empty-versus-failure"
+    ],
+    "priorReviewAtomIds": ["loop-tool-results", "structured-success-results"],
+    "tutorProtocol": [
+      "Begin with one quick review question selected from the priorReviewAtomIds.",
+      "Teach exactly one new atom at a time in no more than 90 seconds.",
+      "Ask the atom's open-ended check immediately and wait for my spoken answer.",
+      "For every error, ask what the agent can safely do next.",
+      "Challenge any answer that treats all failures as retryable or all empty results as errors.",
+      "End with a four-item verbal classification drill."
+    ]
+  },
+  {
+    "id": "escalate-with-context",
+    "version": "1.0.0",
+    "title": "Escalate with decision-grade context",
+    "durationMinutes": 18,
+    "summary": "Calibrate escalation, decompose complex requests, build useful handoffs, and preserve provenance.",
+    "atomIds": [
+      "explicit-escalation",
+      "multi-concern-decomposition",
+      "structured-human-handoff",
+      "context-and-provenance"
+    ],
+    "priorReviewAtomIds": ["classify-errors", "deterministic-prerequisites"],
+    "tutorProtocol": [
+      "Begin with one quick review question selected from the priorReviewAtomIds.",
+      "Teach exactly one new atom at a time in no more than 90 seconds.",
+      "Ask the atom's open-ended check immediately and wait for my spoken answer.",
+      "Require observable escalation criteria rather than vague confidence language.",
+      "When discussing summaries, ask which source supports each important claim.",
+      "Finish with one customer message containing two concerns and a policy gap."
+    ]
+  }
+]
