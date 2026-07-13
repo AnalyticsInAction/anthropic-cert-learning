@@ -9,6 +9,18 @@ export const GET: APIRoute = () => {
     generatedAt: new Date().toISOString(),
     deploymentCommit: deploySha,
     exam: curriculum.exam,
+    atoms: curriculum.atoms.map((atom) => {
+      const packet = packets.find((candidate) => candidate.atomIds.includes(atom.id));
+      return {
+        id: atom.id,
+        title: atom.title,
+        domain: atom.domain,
+        objective: atom.objective,
+        packetId: packet?.id,
+        pageUrl: packet ? `${base}/sessions/${packet.id}/#${atom.id}` : undefined,
+        sourceUrl: 'https://github.com/AnalyticsInAction/anthropic-cert-learning/blob/main/content/curriculum.json'
+      };
+    }),
     packets: packets.map((packet, index) => ({
       id: packet.id,
       order: index + 1,

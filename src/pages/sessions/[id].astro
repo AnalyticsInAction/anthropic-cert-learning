@@ -53,7 +53,7 @@ const sourceUrl = 'https://github.com/AnalyticsInAction/anthropic-cert-learning/
 
     <main class="lesson-list" data-packet data-packet-id={packet.id}>
       {published.atoms.map((atom, index) => (
-        <article class="lesson-card" data-atom-id={atom.id}>
+        <article class="lesson-card" id={atom.id} data-atom-id={atom.id}>
           <header class="lesson-head">
             <span class="atom-index">{index + 1}</span>
             <div>

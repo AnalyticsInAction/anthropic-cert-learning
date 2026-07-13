@@ -77,6 +77,8 @@ test('packet JSON and catalogue are directly addressable', async ({ request }) =
   expect(catalogue.ok()).toBeTruthy();
   const catalogueBody = await catalogue.json();
   expect(catalogueBody.packets).toHaveLength(4);
+  expect(catalogueBody.atoms).toHaveLength(16);
+  expect(catalogueBody.atoms[0].sourceUrl).toContain('/content/curriculum.json');
 
   const serviceWorker = await request.get('./sw.js');
   expect(serviceWorker.ok()).toBeTruthy();
